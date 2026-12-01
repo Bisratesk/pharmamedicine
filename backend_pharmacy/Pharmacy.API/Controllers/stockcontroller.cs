@@ -144,7 +144,7 @@ await _db.SaveChangesAsync();
 var who = IsAdmin ? "Admin" : pharmacyName;
 await _activity.LogAsync($"{who} removed {medicineName} from {pharmacyName}");
 
-return NoContent();
+        return NoContent();
     }
         // GET /api/stock?search=
     [HttpGet("stock")]

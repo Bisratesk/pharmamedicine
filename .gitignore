@@ -50,3 +50,6 @@ obj/
 *.suo
 *.userosscache
 *.sln.docstates
+
+# Uploaded prescription images may contain sensitive patient information
+/backend_pharmacy/Pharmacy.API/Uploads/

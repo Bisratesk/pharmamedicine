@@ -40,7 +40,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
      .HasForeignKey(s => s.PharmacyId)
      .OnDelete(DeleteBehavior.Cascade);
 });
-    });
+
+    builder.Entity<PrescriptionEntity>(e =>
+{
+    e.Property(p => p.StoredFileName).HasMaxLength(100).IsRequired();
+    e.Property(p => p.OriginalFileName).HasMaxLength(150).IsRequired();
+    e.Property(p => p.ContentType).HasMaxLength(50).IsRequired();
+    e.Property(p => p.ExtractedMedicines).HasMaxLength(500);
+    e.HasIndex(p => p.UserId);
+
+    e.HasOne(p => p.User)
+     .WithMany()
+     .HasForeignKey(p => p.UserId)
+     .OnDelete(DeleteBehavior.Cascade);
+});});
     builder.Entity<ActivityLogEntity>(e =>
 {
     e.Property(a => a.Message).HasMaxLength(300).IsRequired();
@@ -52,4 +65,5 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
     public DbSet<ActivityLogEntity> ActivityLogs => Set<ActivityLogEntity>();
+    public DbSet<PrescriptionEntity> Prescriptions => Set<PrescriptionEntity>();
 }

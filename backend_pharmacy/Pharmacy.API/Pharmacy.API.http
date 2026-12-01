@@ -1,15 +1,8 @@
 @host = http://localhost:5160
 # Swagger UI: http://localhost:5160/swagger (or https://localhost:7205/swagger)
-@pharmacyId = 1
+# Send each LOGIN request before protected tests and again whenever its token expires.
+# Run requests top to bottom; the stock IDs and prescription ID come from named responses.
 
-# Paste each token ONCE: send the matching LOGIN request, copy the long "token"
-# text from the response (no quotes), paste it after the = sign.
-@customerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjA2MTM5OGRjLTU5NzEtNDBhMC04Y2YxLWVhYTE0NWJkZGM5OSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL2VtYWlsYWRkcmVzcyI6ImN1c3RvbWVyQHRlc3QuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6IlRlc3QgQ3VzdG9tZXIiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJDdXN0b21lciIsImV4cCI6MTc5NTg1MDQ0OSwiaXNzIjoiUGhhcm1hY3kuQVBJIiwiYXVkIjoiUGhhcm1hY3lGaW5kZXIuVUkifQ.VHeMdK7md0FAWZhxqSi0qqgzAUWjLn-7IJ0QKdDmNOo
-@ownerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjA3OWQxMTRhLTI0OWEtNGM2NC1hZjY4LTY0MDgxMzU3ZDRiNSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL2VtYWlsYWRkcmVzcyI6Im93bmVyQHRlc3QuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6IlRlc3QgT3duZXIiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJQaGFybWFjeU93bmVyIiwiZXhwIjoxNzk1ODUwNDc0LCJpc3MiOiJQaGFybWFjeS5BUEkiLCJhdWQiOiJQaGFybWFjeUZpbmRlci5VSSJ9.ZysAYnzDDaoDrfTlWsHM7Xfi1HGMjippaTQlTc-nmxQ
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEwNmRmMWZjLTgxYTItNDNiMy1iYmExLWFiYTNkYTM3MjFkOSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL2VtYWlsYWRkcmVzcyI6ImFkbWluQHBoYXJtYWN5LmNvbSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWUiOiJTeXN0ZW0gQWRtaW4iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5NTg1MDUwOSwiaXNzIjoiUGhhcm1hY3kuQVBJIiwiYXVkIjoiUGhhcm1hY3lGaW5kZXIuVUkifQ.X4YhCjy3qVxs0YFYazTUyqssEQ0vYjhW7YSo2tBZ478
-# After adding stock, paste the returned "id" here (S1 gives @paracetamolId, T1 gives @amoxId):
-@paracetamolId = 2
-@amoxId = 4
 
 # =====================================================
 # 0. SETUP
@@ -37,7 +30,8 @@ Content-Type: application/json
   "role": "PharmacyOwner"
 }
 
-### LOGIN customer: copy token into @customerToken
+### LOGIN customer (send again whenever a token expires)
+# @name customerLogin
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
@@ -46,7 +40,8 @@ Content-Type: application/json
   "password": "Test@1234"
 }
 
-### LOGIN owner: copy token into @ownerToken
+### LOGIN owner (send again whenever a token expires)
+# @name ownerLogin
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
@@ -55,7 +50,8 @@ Content-Type: application/json
   "password": "Test@1234"
 }
 
-### LOGIN admin: copy token into @adminToken
+### LOGIN admin (send again whenever a token expires)
+# @name adminLogin
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
@@ -71,7 +67,7 @@ Content-Type: application/json
 ### Register a pharmacy (201, then 409 if repeated)
 POST {{host}}/api/pharmacies
 Content-Type: application/json
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 {
   "name": "Mad Med",
@@ -84,14 +80,15 @@ Authorization: Bearer {{ownerToken}}
   "closingTime": "22:00"
 }
 
-### Get my pharmacy (200). Check that "id" matches @pharmacyId
+### Get my pharmacy (200); response supplies @pharmacyId
+# @name getMyPharmacy
 GET {{host}}/api/pharmacies/mine
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 ### Customer registers a pharmacy (403)
 POST {{host}}/api/pharmacies
 Content-Type: application/json
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 {
   "name": "Not Allowed",
@@ -110,20 +107,20 @@ Authorization: Bearer {{customerToken}}
 
 ### A1. List all (200)
 GET {{host}}/api/pharmacies
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### A2. Only pending (200)
 GET {{host}}/api/pharmacies?status=Pending
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### A3. Search (200)
 GET {{host}}/api/pharmacies?search=mad
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### A4. Approve (200)
-PUT {{host}}/api/pharmacies/{{pharmacyId}}/status
+PUT {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/status
 Content-Type: application/json
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 {
   "status": "Approved"
@@ -131,16 +128,16 @@ Authorization: Bearer {{adminToken}}
 
 ### A5. Pending again (200, empty after A4)
 GET {{host}}/api/pharmacies?status=Pending
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### A6. Owner tries the admin list (403)
 GET {{host}}/api/pharmacies
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 ### A7. Invalid status (400)
-PUT {{host}}/api/pharmacies/{{pharmacyId}}/status
+PUT {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/status
 Content-Type: application/json
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 {
   "status": "Banana"
@@ -150,40 +147,41 @@ Authorization: Bearer {{adminToken}}
 # 3. STOCK (send A4 first so the pharmacy is Approved)
 # =====================================================
 
-### S1. Owner adds Paracetamol (201). Paste the "id" into @paracetamolId
-POST {{host}}/api/pharmacies/{{pharmacyId}}/stock
+### S1. Owner adds Paracetamol (201); response supplies @paracetamolId
+# @name addParacetamol
+POST {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/stock
 Content-Type: application/json
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 {
-  "medicineName": "Paracetamol 500mg",
+  "medicineName": "Paracetamol {{$guid}}",
   "price": 45.50,
   "quantity": 60
 }
 
 ### S2. Owner lists stock (200)
-GET {{host}}/api/pharmacies/{{pharmacyId}}/stock
-Authorization: Bearer {{ownerToken}}
+GET {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/stock
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 ### S3. Owner edits Paracetamol (200, needs @paracetamolId)
-PUT {{host}}/api/stock/{{paracetamolId}}
+PUT {{host}}/api/stock/{{addParacetamol.response.body.$.id}}
 Content-Type: application/json
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 {
-  "medicineName": "Paracetamol 500mg",
+  "medicineName": "{{addParacetamol.response.body.$.medicineName}}",
   "price": 42.00,
   "quantity": 55
 }
 
 ### S4. Admin sees all stock (200)
 GET {{host}}/api/stock
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### S5. Customer adds stock (403)
-POST {{host}}/api/pharmacies/{{pharmacyId}}/stock
+POST {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/stock
 Content-Type: application/json
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 {
   "medicineName": "Nope",
@@ -192,9 +190,9 @@ Authorization: Bearer {{customerToken}}
 }
 
 ### S6. Price 0 (400)
-POST {{host}}/api/pharmacies/{{pharmacyId}}/stock
+POST {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/stock
 Content-Type: application/json
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 {
   "medicineName": "Bad Price",
@@ -208,35 +206,35 @@ Authorization: Bearer {{ownerToken}}
 
 ### Q1. Basic (200)
 GET {{host}}/api/search?medicine=para
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 ### Q2. With location (200, distanceKm about 3)
 GET {{host}}/api/search?medicine=para&lat=9.05&lng=38.76
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 ### Q3. Within 1 km (200, empty)
 GET {{host}}/api/search?medicine=para&lat=9.05&lng=38.76&maxKm=1
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 ### Q4. Within 10 km, nearest first (200)
 GET {{host}}/api/search?medicine=para&lat=9.05&lng=38.76&maxKm=10&sort=nearest
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 ### Q5. Max price 10 (200, empty)
 GET {{host}}/api/search?medicine=para&maxPrice=10
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 ### Q6. No medicine (400)
 GET {{host}}/api/search?medicine=
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 ### Q7. Nearest without location (400)
 GET {{host}}/api/search?medicine=para&sort=nearest
-Authorization: Bearer {{customerToken}}
+Authorization: Bearer {{customerLogin.response.body.$.token}}
 
 ### Q8. Owner searches (403)
 GET {{host}}/api/search?medicine=para
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 ### Q9. No token (401)
 GET {{host}}/api/search?medicine=para
@@ -247,95 +245,163 @@ GET {{host}}/api/search?medicine=para
 
 ### L1. Admin reads the log (200)
 GET {{host}}/api/activity
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### L2. Owner reads the log (403)
 GET {{host}}/api/activity
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 ### L3. No token (401)
 GET {{host}}/api/activity
 
 ### L4. take=0 (400)
 GET {{host}}/api/activity?take=0
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
-### T1. Owner adds Amoxicillin (201). Paste the "id" into @amoxId
-POST {{host}}/api/pharmacies/{{pharmacyId}}/stock
+### T1. Owner adds Amoxicillin (201); response supplies @amoxId
+# @name addAmoxicillin
+POST {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/stock
 Content-Type: application/json
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 {
-  "medicineName": "Amoxicillin 500mg",
+  "medicineName": "Amoxicillin {{$guid}}",
   "price": 130.00,
   "quantity": 25
 }
 
 ### T2. Read the log: newest line should be "... added Amoxicillin ..."
 GET {{host}}/api/activity
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### T3. Admin edits Amoxicillin (200). Log: "Admin updated ..."
-PUT {{host}}/api/stock/{{amoxId}}
+PUT {{host}}/api/stock/{{addAmoxicillin.response.body.$.id}}
 Content-Type: application/json
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 {
-  "medicineName": "Amoxicillin 500mg",
+  "medicineName": "{{addAmoxicillin.response.body.$.medicineName}}",
   "price": 125.00,
   "quantity": 20
 }
 
 ### T4. Admin sets status (200). Log: "... was Approved"
-PUT {{host}}/api/pharmacies/{{pharmacyId}}/status
+PUT {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/status
 Content-Type: application/json
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 {
   "status": "Approved"
 }
 
-### T5. Entries after id 2 (200)
-GET {{host}}/api/activity?afterId=2
-Authorization: Bearer {{adminToken}}
+### T5. Entries after the first activity entry (200)
+GET {{host}}/api/activity?afterId=0
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### T6. Duplicate add (409) and NO new log line
-POST {{host}}/api/pharmacies/{{pharmacyId}}/stock
+POST {{host}}/api/pharmacies/{{getMyPharmacy.response.body.$.id}}/stock
 Content-Type: application/json
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 {
-  "medicineName": "Amoxicillin 500mg",
+  "medicineName": "{{addAmoxicillin.response.body.$.medicineName}}",
   "price": 130.00,
   "quantity": 25
 }
 
 ### T7. Owner deletes Amoxicillin (204). Log: "... removed Amoxicillin ..."
-DELETE {{host}}/api/stock/{{amoxId}}
-Authorization: Bearer {{ownerToken}}
+DELETE {{host}}/api/stock/{{addAmoxicillin.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 # =====================================================
-# 6. CLEANUP (send last)
+# 7. ERROR HANDLING
 # =====================================================
 
-### Owner deletes Paracetamol (204)
-DELETE {{host}}/api/stock/{{paracetamolId}}
-Authorization: Bearer {{ownerToken}}
-
-# =====================================================
-# 7. ERROR MIDDLEWARE
-# =====================================================
-
-### E1. Trigger a crash (500 with clean JSON)
-GET {{host}}/api/debug/error
+### E1. Unknown route (404; no debug crash endpoint is exposed)
+GET {{host}}/api/does-not-exist
 
 ### E2. A normal request still works (200)
 GET {{host}}/api/activity
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### E3. Wrong role is still 403, not turned into a 500
 GET {{host}}/api/activity
-Authorization: Bearer {{ownerToken}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
 
 ### E4. No token is still 401
 GET {{host}}/api/activity
+
+# =====================================================
+# 8. PRESCRIPTIONS
+# =====================================================
+
+### P1. Customer uploads a real image (201, with "medicines")
+# @name uploadPrescription
+POST {{host}}/api/prescriptions
+Authorization: Bearer {{customerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----PharmacyBoundary
+
+------PharmacyBoundary
+Content-Disposition: form-data; name="file"; filename="rx.png"
+Content-Type: image/png
+
+< ./test-prescription.png
+------PharmacyBoundary--
+
+### P2. A text file renamed .png (400, "Only JPG, PNG or WebP")
+POST {{host}}/api/prescriptions
+Authorization: Bearer {{customerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----PharmacyBoundary
+
+------PharmacyBoundary
+Content-Disposition: form-data; name="file"; filename="fake.png"
+Content-Type: image/png
+
+< ./fake.png
+------PharmacyBoundary--
+
+### P3. No file at all (400)
+POST {{host}}/api/prescriptions
+Authorization: Bearer {{customerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----PharmacyBoundary
+
+------PharmacyBoundary--
+
+### P4. Owner tries to upload (403)
+POST {{host}}/api/prescriptions
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----PharmacyBoundary
+
+------PharmacyBoundary
+Content-Disposition: form-data; name="file"; filename="rx.png"
+Content-Type: image/png
+
+< ./test-prescription.png
+------PharmacyBoundary--
+
+### P5. No token (401)
+POST {{host}}/api/prescriptions
+
+### P6. Customer gets their own image back (200; send P1 first)
+GET {{host}}/api/prescriptions/{{uploadPrescription.response.body.$.id}}/image
+Authorization: Bearer {{customerLogin.response.body.$.token}}
+
+### P7. Owner tries to see it (403)
+GET {{host}}/api/prescriptions/{{uploadPrescription.response.body.$.id}}/image
+Authorization: Bearer {{ownerLogin.response.body.$.token}}
+
+### P8. Admin can see it (200)
+GET {{host}}/api/prescriptions/{{uploadPrescription.response.body.$.id}}/image
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### P9. Id that doesn't exist (404)
+GET {{host}}/api/prescriptions/9999/image
+Authorization: Bearer {{customerLogin.response.body.$.token}}
+
+# =====================================================
+# 9. CLEANUP (send after all tests)
+# =====================================================
+
+### Owner deletes the test Paracetamol stock item (204)
+DELETE {{host}}/api/stock/{{addParacetamol.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.token}}

@@ -19,6 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 
 // Add services to the container.
+builder.Services.AddScoped<IPrescriptionReader, TesseractPrescriptionReader>();
 builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddControllers();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
