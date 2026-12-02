@@ -12,6 +12,16 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Live portal synchronization
+
+Run the API from the repository root:
+
+```powershell
+dotnet run --project .\backend_pharmacy\Pharmacy.API\Pharmacy.API.csproj
+```
+
+Run this frontend with `npm.cmd start`, then sign in as the owner, admin, and customer in separate browser profiles. The navbar shows **Live** when connected. Stock changes, pharmacy status changes, and activity notifications are broadcast immediately between connected portals.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
