@@ -137,6 +137,40 @@
   gap: 16px;
 }
 
+.realtime-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.realtime-status.connected {
+  color: #047857;
+}
+
+.realtime-status.connecting {
+  color: #b45309;
+}
+
+.realtime-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.realtime-status.connected .realtime-status-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.realtime-status.connecting .realtime-status-dot {
+  background: #f59e0b;
+}
+
 .user-chip {
   display: flex;
   align-items: center;

@@ -45,6 +45,37 @@
   gap: 12px;
 }
 
+.notification-bell {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: white;
+  font-size: 17px;
+}
+
+.notification-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: #ef4444;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .refresh-btn {
   background: white;
   border: 1px solid #d1d5db;
@@ -90,6 +121,11 @@
   border-radius: 12px;
   padding: 28px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.activity-error {
+  color: #b91c1c;
+  margin: 0 0 16px;
 }
 
 .content-heading {

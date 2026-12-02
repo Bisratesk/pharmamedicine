@@ -2,7 +2,7 @@ export type PharmacyStatus = 'Pending' | 'Approved' | 'Rejected';
 
 export interface Pharmacy {
   id: number;
-  ownerId: number;
+  ownerId: string;
   name: string;
   address: string;
   phone: string;

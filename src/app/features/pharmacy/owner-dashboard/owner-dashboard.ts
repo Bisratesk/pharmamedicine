@@ -1,8 +1,10 @@
-import { Component,signal } from '@angular/core';
+import { Component,signal, OnDestroy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Pharmacy } from '../../../core/models/pharmacy.model';
 import { PharmacyService } from '../../../core/services/pharmacy';
 import { StockManager } from '../../stock/stockmanagment/stockmanagment';
+import { RealtimeService } from '../../../core/services/realtime';
+import { Subscription } from 'rxjs';
 
 @Component({
   imports: [ReactiveFormsModule,StockManager],
@@ -10,15 +12,20 @@ import { StockManager } from '../../stock/stockmanagment/stockmanagment';
   styleUrl: './owner-dashboard.css',
   templateUrl: './owner-dashboard.html',
 })
-export class OwnerDashboard {pharmacy = signal<Pharmacy | null>(null);
+export class OwnerDashboard implements OnDestroy {pharmacy = signal<Pharmacy | null>(null);
 loadingPharmacy = signal(true);
 saving = signal(false);
 error = signal('');
 locating = signal(false);
 locationSet = signal(false);
 form;
+private realtimeSubscription: Subscription;
 
-constructor(private fb: FormBuilder, private pharmacyService: PharmacyService) {
+constructor(
+  private fb: FormBuilder,
+  private pharmacyService: PharmacyService,
+  realtime: RealtimeService
+) {
   this.form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
     address: ['', Validators.required],
@@ -31,10 +38,25 @@ constructor(private fb: FormBuilder, private pharmacyService: PharmacyService) {
    
   });
 
-  this.pharmacyService.getMine().subscribe(p => {
+  this.pharmacyService.getMine().subscribe({
+  next: p => {
     this.pharmacy.set(p);
     this.loadingPharmacy.set(false);
-  });
+  },
+  error: err => {
+    this.error.set(err.message);
+    this.loadingPharmacy.set(false);
+  },
+});
+this.realtimeSubscription = realtime.pharmacyChanged$.subscribe(event => {
+  this.pharmacy.update(current =>
+    current?.id === event.pharmacyId ? { ...current, status: event.status } : current
+  );
+});
+}
+
+ngOnDestroy() {
+  this.realtimeSubscription.unsubscribe();
 }
 
 submit() {

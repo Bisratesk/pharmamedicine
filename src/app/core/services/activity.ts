@@ -1,32 +1,18 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, of, delay } from 'rxjs';
+import { Observable, catchError, throwError } from 'rxjs';
+import { API_URL, toError } from '../api';
 import { ActivityLog } from '../models/activity.model';
 
 @Injectable({ providedIn: 'root' })
-export class ActivityService { 
-  private logs: ActivityLog[] = [
-    {
-      id: 1,
-      message: 'System audit logging initialized',
-      timestamp: new Date(Date.now() - 7200000).toISOString(),
-    },
-    {
-      id: 2,
-      message: 'Admin catalog initialized with default medicines',
-      timestamp: new Date(Date.now() - 3600000).toISOString(),
-    },
-  ];
-  private nextId = 3;
+export class ActivityService {
+  constructor(private http: HttpClient) {}
 
-  log(message: string) {
-    this.logs.unshift({  // unshift adds the new log to the beginning of the array
-      id: this.nextId++,// increment the id for the next log
-      message,
-      timestamp: new Date().toISOString(),//
-    });
-  }
-
-  getAll(): Observable<ActivityLog[]> { 
-    return of([...this.logs]).pipe(delay(200));
+  // Admin only. Newest first.
+  getAll(take = 50): Observable<ActivityLog[]> {
+    const params = new HttpParams().set('take', take);
+    return this.http.get<ActivityLog[]>(`${API_URL}/activity`, { params }).pipe(
+      catchError(err => throwError(() => toError(err)))
+    );
   }
 }

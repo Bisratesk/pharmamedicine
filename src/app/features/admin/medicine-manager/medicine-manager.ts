@@ -1,8 +1,10 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, signal, computed, OnDestroy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { StockService } from '../../../core/services/stock';
 import { AdminStockRow } from '../../../core/models/stock.model';
+import { RealtimeService } from '../../../core/services/realtime';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-medicine-manager',
@@ -10,11 +12,12 @@ import { AdminStockRow } from '../../../core/models/stock.model';
   styleUrl: './medicine-manager.css',
   templateUrl: './medicine-manager.html',
 })
-export class MedicineManager {
+export class MedicineManager implements OnDestroy {
   items = signal<AdminStockRow[]>([]);
   editingId = signal<number | null>(null);
   searchQuery = signal('');
   form;
+  private realtimeSubscription: Subscription;
 
   filteredItems = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -25,13 +28,22 @@ export class MedicineManager {
     );
   });
 
-  constructor(private fb: FormBuilder, private stock: StockService) {
+  constructor(
+    private fb: FormBuilder,
+    private stock: StockService,
+    realtime: RealtimeService
+  ) {
     this.form = this.fb.nonNullable.group({
       medicineName: ['', [Validators.required, Validators.minLength(2)]],
       price: [0, [Validators.required, Validators.min(0.01)]],
       quantity: [0, [Validators.required, Validators.min(0)]],
     });
     this.load();
+    this.realtimeSubscription = realtime.stockChanged$.subscribe(() => this.load());
+  }
+
+  ngOnDestroy() {
+    this.realtimeSubscription.unsubscribe();
   }
 
   load() {

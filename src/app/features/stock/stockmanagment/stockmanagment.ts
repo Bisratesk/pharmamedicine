@@ -1,8 +1,10 @@
-import { Component, OnInit, input, signal, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, input, signal, computed } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { StockService } from '../../../core/services/stock';
 import { StockItem } from '../../../core/models/stock.model';
+import { RealtimeService } from '../../../core/services/realtime';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-stockmanagment',
@@ -10,13 +12,15 @@ import { StockItem } from '../../../core/models/stock.model';
   styleUrl: './stockmanagment.css',
   templateUrl: './stockmanagment.html',
 })
-export class StockManager implements OnInit {
+export class StockManager implements OnInit, OnDestroy {
   pharmacyId = input.required<number>();
   items = signal<StockItem[]>([]);
   editingId = signal<number | null>(null);
   saving = signal(false);
+  error = signal('');
   searchQuery = signal('');
   form;
+  private realtimeSubscription?: Subscription;
 
   filteredItems = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -26,11 +30,17 @@ export class StockManager implements OnInit {
     );
   });
 
-  totalItems = computed(() => this.items().length);
+  totalItems = computed(() =>
+    new Set(this.items().map(item => item.medicineName.trim().toLowerCase())).size
+  );
   totalUnits = computed(() => this.items().reduce((sum, i) => sum + i.quantity, 0));
   lowStockCount = computed(() => this.items().filter(i => i.quantity < 10).length);
 
-  constructor(private fb: FormBuilder, private stock: StockService) {
+  constructor(
+    private fb: FormBuilder,
+    private stock: StockService,
+    private realtime: RealtimeService
+  ) {
     this.form = this.fb.nonNullable.group({
       medicineName: ['', [Validators.required, Validators.minLength(2)]],
       price: [0, [Validators.required, Validators.min(0.01)]],
@@ -40,10 +50,20 @@ export class StockManager implements OnInit {
 
   ngOnInit() {
     this.load();
+    this.realtimeSubscription = this.realtime.stockChanged$.subscribe(event => {
+      if (event.pharmacyId === this.pharmacyId()) this.load();
+    });
+  }
+
+  ngOnDestroy() {
+    this.realtimeSubscription?.unsubscribe();
   }
 
   load() {
-    this.stock.getByPharmacy(this.pharmacyId()).subscribe(list => this.items.set(list));
+    this.stock.getByPharmacy(this.pharmacyId()).subscribe({
+      next: list => this.items.set(list),
+      error: err => this.error.set(err.message),
+    });
   }
 
   submit() {
@@ -56,13 +76,19 @@ export class StockManager implements OnInit {
       ? this.stock.add(this.pharmacyId(), req)
       : this.stock.update(id, req);
 
+    this.error.set('');
     call.subscribe({
-      next: () => {
+      next: item => {
         this.saving.set(false);
+        this.items.update(items => id === null
+          ? [...items.filter(existing => existing.id !== item.id), item]
+          : items.map(existing => existing.id === item.id ? item : existing));
         this.cancel();
-        this.load();
       },
-      error: () => this.saving.set(false),
+      error: err => {
+        this.saving.set(false);
+        this.error.set(err.message);
+      },
     });
   }
 
@@ -84,7 +110,10 @@ export class StockManager implements OnInit {
 
   remove(id: number) {
     if (confirm('Are you sure you want to remove this medicine from inventory?')) {
-      this.stock.remove(id).subscribe(() => this.load());
+      this.stock.remove(id).subscribe({
+        next: () => this.items.update(items => items.filter(item => item.id !== id)),
+        error: err => this.error.set(err.message),
+      });
     }
   }
 }

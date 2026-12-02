@@ -55,6 +55,9 @@
       </div>
     </div>
   </section>
+  @if (searchError()) {
+  <p class="empty">{{ searchError() }}</p>
+}
 
   <!-- Prescription Upload Section -->
   <section class="prescription-card">
@@ -80,6 +83,10 @@
           accept="image/*"
           (change)="onFileChosen($event)"
         />
+
+        @if (uploadMessage()) {
+  <p class="empty">{{ uploadMessage() }}</p>
+}
       </label>
 
       <!-- Prescription Preview & Detection Feedback -->

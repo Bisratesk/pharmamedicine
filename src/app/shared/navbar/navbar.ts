@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth';
+import { RealtimeService } from '../../core/services/realtime';
 
 @Component({
   selector: 'app-navbar',
@@ -9,7 +10,11 @@ import { AuthService } from '../../core/services/auth';
   styleUrl: './navbar.css',
 })
 export class Navbar {
-  constructor(public auth: AuthService, private router: Router) {}
+  constructor(
+    public auth: AuthService,
+    public realtime: RealtimeService,
+    private router: Router
+  ) {}
 
   getHomeRoute(): string {
     const role = this.auth.currentUser()?.role;

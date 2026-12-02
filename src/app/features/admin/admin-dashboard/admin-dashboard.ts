@@ -1,9 +1,11 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, signal, computed, OnDestroy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PharmacyService } from '../../../core/services/pharmacy';
 import { Pharmacy, PharmacyStatus } from '../../../core/models/pharmacy.model';
 import { MedicineManager } from '../medicine-manager/medicine-manager';
 import { ActivityLog } from '../activity-log/activity-log';
+import { RealtimeService } from '../../../core/services/realtime';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -11,12 +13,13 @@ import { ActivityLog } from '../activity-log/activity-log';
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.css',
 })
-export class AdminDashboard {
+export class AdminDashboard implements OnDestroy {
   pharmacies = signal<Pharmacy[]>([]);
   filters = ['All', 'Pending', 'Approved', 'Rejected'] as const;
   filter = signal<'All' | PharmacyStatus>('All');
   query = signal('');
   loading = signal(true);
+  private realtimeSubscription: Subscription;
 
   totalCount = computed(() => this.pharmacies().length);
   pendingCount = computed(() => this.pharmacies().filter(p => p.status === 'Pending').length);
@@ -35,8 +38,13 @@ export class AdminDashboard {
     );
   });
 
-  constructor(private pharmacyService: PharmacyService) {
+  constructor(private pharmacyService: PharmacyService, realtime: RealtimeService) {
     this.load();
+    this.realtimeSubscription = realtime.pharmacyChanged$.subscribe(() => this.load());
+  }
+
+  ngOnDestroy() {
+    this.realtimeSubscription.unsubscribe();
   }
 
   load() {

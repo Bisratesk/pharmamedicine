@@ -9,6 +9,12 @@
     </div>
 
     <div class="header-actions">
+      <span class="notification-bell" role="status" [attr.aria-label]="unreadCount() + ' new notifications'">
+        <span aria-hidden="true">🔔</span>
+        @if (unreadCount() > 0) {
+          <span class="notification-badge">{{ unreadCount() }}</span>
+        }
+      </span>
       <button type="button" class="refresh-btn" (click)="load()" [disabled]="loading()">
         {{ loading() ? 'Refreshing...' : '↻ Refresh Feed' }}
       </button>
@@ -20,6 +26,10 @@
 
   <!-- Activity Content -->
   <section class="activity-content">
+    @if (error()) {
+      <p class="activity-error" role="alert">{{ error() }}</p>
+    }
+
     <div class="content-heading">
       <div>
         <h2>System Activity Stream</h2>

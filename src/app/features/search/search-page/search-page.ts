@@ -3,6 +3,8 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { StockService } from '../../../core/services/stock';
 import { SearchResult } from '../../../core/models/search.model';
 import { PrescriptionService } from '../../../core/services/prescription';
+import { RealtimeService } from '../../../core/services/realtime';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-search-page',
@@ -11,6 +13,7 @@ import { PrescriptionService } from '../../../core/services/prescription';
   templateUrl: './search-page.html',
 })
 export class SearchPage implements OnDestroy {
+  private realtimeSubscription: Subscription;
   term = new FormControl('', { nonNullable: true });
   results = signal<SearchResult[]>([]);
   searched = signal(false);
@@ -20,6 +23,9 @@ export class SearchPage implements OnDestroy {
   previewUrl = signal<string | null>(null);
   detected = signal<string[]>([]);
   uploading = signal(false);
+  searchError = signal('');
+  uploadMessage = signal('');
+
 
   // distance
   userLocation = signal<{ lat: number; lng: number } | null>(null);
@@ -55,7 +61,19 @@ export class SearchPage implements OnDestroy {
     return list;
   });
 
-  constructor(private stock: StockService, private prescription: PrescriptionService) {}
+  constructor(
+    private stock: StockService,
+    private prescription: PrescriptionService,
+    realtime: RealtimeService
+  ) {
+    this.realtimeSubscription = new Subscription();
+    this.realtimeSubscription.add(realtime.stockChanged$.subscribe(() => this.refreshSearch()));
+    this.realtimeSubscription.add(realtime.pharmacyChanged$.subscribe(() => this.refreshSearch()));
+  }
+
+  private refreshSearch() {
+    if (this.searched() && this.term.value.trim()) this.search();
+  }
 
   onFileChosen(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -65,6 +83,11 @@ export class SearchPage implements OnDestroy {
       alert('Please choose an image file (PNG, JPG, JPEG).');
       return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+  alert('The image must be 5 MB or smaller.');
+  return;
+}
+this.uploadMessage.set('');
 
     // Clean up previous blob
     if (this.previewUrl()) {
@@ -75,15 +98,17 @@ export class SearchPage implements OnDestroy {
     this.detected.set([]);
     this.uploading.set(true);
 
-    this.prescription.upload(file).subscribe({
-      next: names => {
-        this.detected.set(names);
-        this.uploading.set(false);
-      },
-      error: () => {
-        this.uploading.set(false);
-      }
-    });
+   this.prescription.upload(file).subscribe({
+  next: names => {
+    this.detected.set(names);
+    this.uploadMessage.set(names.length ? '' : 'No known medicines found. Try a clearer photo.');
+    this.uploading.set(false);
+  },
+  error: err => {
+    this.uploadMessage.set(err.message);
+    this.uploading.set(false);
+  },
+});
   }
 
   clearPrescription() {
@@ -100,19 +125,20 @@ export class SearchPage implements OnDestroy {
   }
 
   search() {
-    const query = this.term.value.trim();
-    if (!query) return;
+    if (!this.term.value.trim()) return;
 
     this.loading.set(true);
-    this.stock.search(query).subscribe({
+    this.searchError.set('');
+    this.stock.search(this.term.value).subscribe({
       next: list => {
         this.results.set(list);
         this.searched.set(true);
         this.loading.set(false);
       },
-      error: () => {
+      error: err => {
+        this.searchError.set(err.message);
         this.loading.set(false);
-      }
+      },
     });
   }
 
@@ -164,6 +190,7 @@ export class SearchPage implements OnDestroy {
   }
 
   ngOnDestroy() {
+    this.realtimeSubscription.unsubscribe();
     if (this.previewUrl()) {
       URL.revokeObjectURL(this.previewUrl()!);
     }

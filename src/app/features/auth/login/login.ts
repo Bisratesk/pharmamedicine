@@ -36,10 +36,14 @@ export class Login {
   }
 
   submit() {
+
     if (this.form.invalid) return;
 
     this.loading.set(true);
     this.error.set('');
+
+    console.log('Login email:', this.form.getRawValue().email);
+console.log('Password length:', this.form.getRawValue().password.length);
 
     this.auth.login(this.form.getRawValue()).subscribe({
       next: res => {

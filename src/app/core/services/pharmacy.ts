@@ -1,103 +1,49 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, of, delay, throwError } from 'rxjs';
+import { Observable, catchError, of, throwError } from 'rxjs';
+import { API_URL, toError } from '../api';
 import { Pharmacy, PharmacyRequest, PharmacyStatus } from '../models/pharmacy.model';
-import { AuthService } from './auth';
-import { ActivityService } from './activity';
 
 @Injectable({ providedIn: 'root' })
 export class PharmacyService {
-  private pharmacies: Pharmacy[] = [
-    {
-      id: 1,
-      ownerId: 2, // Belongs to demo owner (owner@test.com)
-      name: 'LifeCare Central Pharmacy',
-      address: 'Bole Road, Near Edna Mall, Addis Ababa',
-      phone: '+251 91 123 4567',
-      licenseNumber: 'PH-ETH-2026-0819',
-      openingTime: '08:00',
-      closingTime: '22:00',
-      status: 'Approved',
-      latitude: 9.0108,
-      longitude: 38.7615,
-    },
-    {
-      id: 2,
-      ownerId: 99,
-      name: 'MedPlus Community Pharmacy',
-      address: 'Churchill Avenue, Piazza, Addis Ababa',
-      phone: '+251 91 234 5678',
-      licenseNumber: 'PH-ETH-2026-1142',
-      openingTime: '07:30',
-      closingTime: '21:00',
-      status: 'Approved',
-      latitude: 9.0227,
-      longitude: 38.7516,
-    },
-    {
-      id: 3,
-      ownerId: 100,
-      name: 'St. Paul Care Pharmacy',
-      address: 'Gullele Sub-City, Swaziland Street',
-      phone: '+251 91 345 6789',
-      licenseNumber: 'PH-ETH-2026-4401',
-      openingTime: '08:00',
-      closingTime: '20:00',
-      status: 'Pending',
-      latitude: 9.0550,
-      longitude: 38.7300,
-    },
-  ];
-
-  constructor(private auth: AuthService, private activity: ActivityService) {}
+  constructor(private http: HttpClient) {}
 
   register(req: PharmacyRequest): Observable<Pharmacy> {
-    const user = this.auth.currentUser();
-    if (!user) return throwError(() => new Error('Not logged in'));
-
-    const pharmacy: Pharmacy = {
-      ...req,
-      id: this.pharmacies.length + 1,
-      ownerId: user.id,
-      status: 'Pending',
-    };
-    this.pharmacies.push(pharmacy);
-    this.activity.log(`${pharmacy.name} registered (Pending approval)`);
-    return of(pharmacy).pipe(delay(400));
+    return this.http.post<Pharmacy>(`${API_URL}/pharmacies`, req).pipe(
+      catchError(err => throwError(() => toError(err)))
+    );
   }
 
+  // The server answers 404 when the owner has no pharmacy yet.
+  // The owner page expects null in that case, so we turn the 404 into null.
   getMine(): Observable<Pharmacy | null> {
-    const user = this.auth.currentUser();
-    const mine = this.pharmacies.find(p => p.ownerId === user?.id) ?? null;
-    return of(mine).pipe(delay(250));
+    return this.http.get<Pharmacy>(`${API_URL}/pharmacies/mine`).pipe(
+      catchError((err: HttpErrorResponse) =>
+        err.status === 404 ? of(null) : throwError(() => toError(err))
+      )
+    );
   }
 
-  isApproved(id: number): boolean {
-    return this.pharmacies.find(p => p.id === id)?.status === 'Approved';
+  // Admin only. Both filters are optional.
+  getAll(status?: PharmacyStatus, search?: string): Observable<Pharmacy[]> {
+    let params = new HttpParams();
+    if (status) params = params.set('status', status);
+    if (search) params = params.set('search', search);
+
+    return this.http.get<Pharmacy[]>(`${API_URL}/pharmacies`, { params }).pipe(
+      catchError(err => throwError(() => toError(err)))
+    );
   }
 
   getPending(): Observable<Pharmacy[]> {
-    const pending = this.pharmacies.filter(p => p.status === 'Pending');
-    return of(pending).pipe(delay(250));
+    return this.getAll('Pending');
   }
 
-  getAll(): Observable<Pharmacy[]> {
-    const order: Record<PharmacyStatus, number> = { Pending: 0, Approved: 1, Rejected: 2 };
-    const list = [...this.pharmacies].sort((a, b) => order[a.status] - order[b.status]);
-    return of(list).pipe(delay(250));
-  }
-
+  // Admin only
   setStatus(id: number, status: PharmacyStatus): Observable<Pharmacy> {
-    const pharmacy = this.pharmacies.find(p => p.id === id);
-    if (!pharmacy) return throwError(() => new Error('Pharmacy not found'));
-
-    pharmacy.status = status;
-    this.activity.log(`Admin ${status === 'Approved' ? 'approved' : status === 'Rejected' ? 'rejected' : 'reset'} ${pharmacy.name}`);
-    return of(pharmacy).pipe(delay(250));
+    return this.http.put<Pharmacy>(`${API_URL}/pharmacies/${id}/status`, { status }).pipe(
+      catchError(err => throwError(() => toError(err)))
+    );
   }
 
-  getById(id: number): Pharmacy | undefined {
-    return this.pharmacies.find(p => p.id === id);
-  }
 }
-
-export type { Pharmacy };

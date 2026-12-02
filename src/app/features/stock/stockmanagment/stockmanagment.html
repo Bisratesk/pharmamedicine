@@ -92,6 +92,9 @@
         </div>
 
       </div>
+      @if (error()) {
+  <small>{{ error() }}</small>
+}
 
       <div class="form-actions-row">
         <button type="submit" class="save-stock-btn" [disabled]="form.invalid || saving()">

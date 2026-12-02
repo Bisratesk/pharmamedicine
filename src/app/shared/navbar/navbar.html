@@ -48,7 +48,17 @@
 
       <!-- Right User Actions -->
       <div class="nav-actions">
-        
+        <span
+          class="realtime-status"
+          [class.connected]="realtime.status() === 'connected'"
+          [class.connecting]="realtime.status() === 'connecting' || realtime.status() === 'reconnecting'"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="realtime-status-dot"></span>
+          {{ realtime.status() === 'connected' ? 'Live' : realtime.status() === 'connecting' || realtime.status() === 'reconnecting' ? 'Connecting' : 'Offline' }}
+        </span>
+
         <!-- User Badge -->
         <div class="user-chip">
           <div class="user-avatar" [class]="'role-' + user.role.toLowerCase()">

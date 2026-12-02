@@ -474,4 +474,5 @@
   .form-fields-grid {
     grid-template-columns: 1fr;
   }
+  small { color: #d93025; }
 }
