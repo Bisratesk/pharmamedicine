@@ -19,7 +19,11 @@ export class AdminDashboard implements OnDestroy {
   filter = signal<'All' | PharmacyStatus>('All');
   query = signal('');
   loading = signal(true);
+  licenseLoadingId = signal<number | null>(null);
+  licenseError = signal('');
+  licensePreview = signal<{ name: string; url: string; downloadName: string } | null>(null);
   private realtimeSubscription: Subscription;
+  private licenseRequestId = 0;
 
   totalCount = computed(() => this.pharmacies().length);
   pendingCount = computed(() => this.pharmacies().filter(p => p.status === 'Pending').length);
@@ -45,6 +49,7 @@ export class AdminDashboard implements OnDestroy {
 
   ngOnDestroy() {
     this.realtimeSubscription.unsubscribe();
+    this.closeLicensePreview();
   }
 
   load() {
@@ -64,5 +69,40 @@ export class AdminDashboard implements OnDestroy {
 
   decide(id: number, status: PharmacyStatus) {
     this.pharmacyService.setStatus(id, status).subscribe(() => this.load());
+  }
+
+  openLicense(pharmacy: Pharmacy) {
+    if (!pharmacy.hasLicenseImage) {
+      this.licenseError.set('No license image was uploaded for this pharmacy.');
+      return;
+    }
+
+    const requestId = ++this.licenseRequestId;
+    this.licenseLoadingId.set(pharmacy.id);
+    this.licenseError.set('');
+    this.pharmacyService.getLicenseImage(pharmacy.id).subscribe({
+      next: blob => {
+        if (requestId !== this.licenseRequestId) return;
+        this.closeLicensePreview();
+        const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+        this.licensePreview.set({
+          name: `${pharmacy.name} - license`,
+          url: URL.createObjectURL(blob),
+          downloadName: `${pharmacy.name} - license.${extension}`,
+        });
+        this.licenseLoadingId.set(null);
+      },
+      error: err => {
+        if (requestId !== this.licenseRequestId) return;
+        this.licenseLoadingId.set(null);
+        this.licenseError.set(err.message || 'Unable to open the license image.');
+      },
+    });
+  }
+
+  closeLicensePreview() {
+    const preview = this.licensePreview();
+    if (preview) URL.revokeObjectURL(preview.url);
+    this.licensePreview.set(null);
   }
 }

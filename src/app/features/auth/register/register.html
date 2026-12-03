@@ -145,6 +145,29 @@
             }
           </div>
 
+          <!-- Confirm Password -->
+          <div class="form-group">
+            <label for="confirmPassword">Confirm Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input
+                id="confirmPassword"
+                [type]="showPassword() ? 'text' : 'password'"
+                placeholder="Re-enter your password"
+                formControlName="confirmPassword"
+                [class.invalid]="form.controls.confirmPassword.dirty && (form.controls.confirmPassword.invalid || form.hasError('passwordsMismatch'))"
+              />
+              <button type="button" class="toggle-password" (click)="togglePassword()">
+                {{ showPassword() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            @if (form.controls.confirmPassword.dirty && form.controls.confirmPassword.hasError('required')) {
+              <small class="error-text">Please re-enter your password</small>
+            } @else if (form.controls.confirmPassword.dirty && form.hasError('passwordsMismatch')) {
+              <small class="error-text">Passwords do not match</small>
+            }
+          </div>
+
           <!-- Submission Error -->
           @if (error()) {
             <div class="alert-error">

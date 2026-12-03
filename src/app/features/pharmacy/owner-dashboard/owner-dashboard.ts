@@ -16,6 +16,9 @@ export class OwnerDashboard implements OnDestroy {pharmacy = signal<Pharmacy | n
 loadingPharmacy = signal(true);
 saving = signal(false);
 error = signal('');
+licenseImageError = signal('');
+licenseImage = signal<File | null>(null);
+licenseImagePreview = signal<string | null>(null);
 locating = signal(false);
 locationSet = signal(false);
 form;
@@ -57,21 +60,52 @@ this.realtimeSubscription = realtime.pharmacyChanged$.subscribe(event => {
 
 ngOnDestroy() {
   this.realtimeSubscription.unsubscribe();
+  this.releaseLicensePreview();
+}
+
+onLicenseImageSelected(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0] ?? null;
+  this.releaseLicensePreview();
+  this.licenseImage.set(null);
+  this.licenseImageError.set('');
+
+  if (!file) return;
+
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    this.licenseImageError.set('Choose a JPG, PNG, or WebP image of the license.');
+    input.value = '';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    this.licenseImageError.set('The license image must be 5 MB or smaller.');
+    input.value = '';
+    return;
+  }
+
+  this.licenseImage.set(file);
+  this.licenseImagePreview.set(URL.createObjectURL(file));
+}
+
+private releaseLicensePreview() {
+  const preview = this.licenseImagePreview();
+  if (preview) URL.revokeObjectURL(preview);
+  this.licenseImagePreview.set(null);
 }
 
 submit() {
-  
-  if (this.form.invalid || !this.locationSet()) return;
+  if (this.form.invalid || !this.locationSet() || !this.licenseImage()) {
+    if (!this.licenseImage()) this.licenseImageError.set('Upload a clear image of your pharmacy license.');
+    return;
+  }
 
   this.saving.set(true);//starts the saving spinner and disables the submit button.
   this.error.set('');//clears any previous error message.
 
   const payload = this.form.getRawValue();
 
-  this.pharmacyService.register({
-    ...payload,
-    
-  }).subscribe({
+  this.pharmacyService.register(payload, this.licenseImage()!).subscribe({
     next: p => {
       this.pharmacy.set(p);
       this.saving.set(false);

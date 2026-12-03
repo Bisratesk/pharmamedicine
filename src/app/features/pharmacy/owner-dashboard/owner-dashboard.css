@@ -480,6 +480,67 @@
   color: var(--danger);
 }
 
+.field-hint {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.license-upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 18px;
+  border: 1px dashed var(--primary-border);
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+}
+
+.license-upload-field > label {
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.license-upload-field > label span {
+  color: var(--danger);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.license-upload-field > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.license-upload-field input[type='file'] {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--text-main);
+}
+
+.license-image-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.license-image-preview img {
+  width: 88px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: white;
+}
+
 .location-capture-box {
   background: #f8fafc;
   border: 1px solid var(--border-light);

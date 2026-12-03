@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth';
 
@@ -20,8 +20,15 @@ export class Register {
       fullName: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(4)]],
+      confirmPassword: ['', Validators.required],
       role: ['Customer' as 'Customer' | 'PharmacyOwner', Validators.required],
-    });
+    }, { validators: this.passwordsMatch });
+  }
+
+  private passwordsMatch(control: AbstractControl): ValidationErrors | null {
+    const password = control.get('password')?.value;
+    const confirmPassword = control.get('confirmPassword')?.value;
+    return confirmPassword && password !== confirmPassword ? { passwordsMismatch: true } : null;
   }
 
   selectRole(role: 'Customer' | 'PharmacyOwner') {
@@ -38,7 +45,8 @@ export class Register {
     this.loading.set(true);
     this.error.set('');
 
-    this.auth.register(this.form.getRawValue()).subscribe({
+    const { fullName, email, password, role } = this.form.getRawValue();
+    this.auth.register({ fullName, email, password, role }).subscribe({
       next: () => this.router.navigate(['/login']),
       error: err => {
         this.loading.set(false);

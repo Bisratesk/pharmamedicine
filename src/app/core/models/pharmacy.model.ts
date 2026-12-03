@@ -7,6 +7,7 @@ export interface Pharmacy {
   address: string;
   phone: string;
   licenseNumber: string;
+  hasLicenseImage: boolean;
   openingTime: string;
   closingTime: string;
   status: PharmacyStatus;
@@ -14,4 +15,4 @@ export interface Pharmacy {
   latitude: number;
 }
 
-export type PharmacyRequest = Omit<Pharmacy, 'id' | 'ownerId' | 'status'>;
+export type PharmacyRequest = Omit<Pharmacy, 'id' | 'ownerId' | 'status' | 'hasLicenseImage'>;

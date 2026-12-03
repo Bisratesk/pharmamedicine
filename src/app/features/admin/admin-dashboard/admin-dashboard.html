@@ -119,7 +119,7 @@
             <tr>
               <th>PHARMACY</th>
               <th>CONTACT DETAILS</th>
-              <th>LICENSE NUMBER</th>
+              <th>LICENSE DOCUMENT</th>
               <th>OPERATING HOURS</th>
               <th>VERIFICATION STATUS</th>
               <th class="action-column">ADMIN ACTIONS</th>
@@ -148,7 +148,20 @@
                 </td>
 
                 <td>
-                  <span class="license-number">{{ p.licenseNumber }}</span>
+                  <div class="license-document-cell">
+                    <span class="license-number">{{ p.licenseNumber }}</span>
+                    @if (p.hasLicenseImage) {
+                      <button
+                        type="button"
+                        class="action-btn license-view"
+                        [disabled]="licenseLoadingId() === p.id"
+                        (click)="openLicense(p)">
+                        {{ licenseLoadingId() === p.id ? 'Opening…' : 'View license image' }}
+                      </button>
+                    } @else {
+                      <span class="license-missing">Image not provided</span>
+                    }
+                  </div>
                 </td>
 
                 <td>
@@ -197,6 +210,33 @@
             }
           </tbody>
         </table>
+      </div>
+    }
+
+    @if (licenseError()) {
+      <p class="license-error" role="alert">{{ licenseError() }}</p>
+    }
+
+    @if (licensePreview(); as preview) {
+      <div class="license-modal" role="dialog" aria-modal="true" [attr.aria-label]="preview.name">
+        <button type="button" class="license-modal-backdrop" aria-label="Close license preview" (click)="closeLicensePreview()"></button>
+        <section class="license-modal-panel">
+          <header class="license-modal-header">
+            <div>
+              <span class="section-label">LICENSE DOCUMENT REVIEW</span>
+              <h2>{{ preview.name }}</h2>
+            </div>
+            <button type="button" class="license-modal-close" aria-label="Close" (click)="closeLicensePreview()">×</button>
+          </header>
+          <div class="license-modal-image">
+            <img [src]="preview.url" [alt]="preview.name + ' image'" />
+          </div>
+          <footer class="license-modal-actions">
+            <a class="action-btn license-view" [href]="preview.url" [download]="preview.downloadName">Download image</a>
+            <a class="action-btn secondary" [href]="preview.url" target="_blank" rel="noopener noreferrer">Open full size</a>
+            <button type="button" class="action-btn secondary" (click)="closeLicensePreview()">Close</button>
+          </footer>
+        </section>
       </div>
     }
 

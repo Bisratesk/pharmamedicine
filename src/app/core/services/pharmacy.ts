@@ -8,8 +8,25 @@ import { Pharmacy, PharmacyRequest, PharmacyStatus } from '../models/pharmacy.mo
 export class PharmacyService {
   constructor(private http: HttpClient) {}
 
-  register(req: PharmacyRequest): Observable<Pharmacy> {
-    return this.http.post<Pharmacy>(`${API_URL}/pharmacies`, req).pipe(
+  register(req: PharmacyRequest, licenseImage: File): Observable<Pharmacy> {
+    const form = new FormData();
+    form.append('name', req.name);
+    form.append('address', req.address);
+    form.append('phone', req.phone);
+    form.append('licenseNumber', req.licenseNumber);
+    form.append('latitude', String(req.latitude));
+    form.append('longitude', String(req.longitude));
+    form.append('openingTime', req.openingTime);
+    form.append('closingTime', req.closingTime);
+    form.append('licenseImage', licenseImage);
+
+    return this.http.post<Pharmacy>(`${API_URL}/pharmacies`, form).pipe(
+      catchError(err => throwError(() => toError(err)))
+    );
+  }
+
+  getLicenseImage(id: number): Observable<Blob> {
+    return this.http.get(`${API_URL}/pharmacies/${id}/license-image`, { responseType: 'blob' }).pipe(
       catchError(err => throwError(() => toError(err)))
     );
   }

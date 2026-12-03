@@ -166,6 +166,7 @@
             <div class="form-field">
               <label for="licenseNumber">Pharmacy License Number</label>
               <input id="licenseNumber" placeholder="e.g. PH-2026-9812" formControlName="licenseNumber" />
+              <small class="field-hint">Enter the license number exactly as printed on your license paper. It must match your uploaded image.</small>
               @if (form.controls.licenseNumber.dirty && form.controls.licenseNumber.invalid) {
                 <small class="field-error">License number is required</small>
               }
@@ -186,6 +187,29 @@
                 <small class="field-error">Street address is required</small>
               }
             </div>
+          </div>
+
+          <div class="license-upload-field">
+            <label for="licenseImage">Pharmacy License Image <span>Required</span></label>
+            <p>Upload a clear, readable photo or scan of the same license shown above. JPG, PNG, or WebP, up to 5 MB.</p>
+            <input
+              id="licenseImage"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="onLicenseImageSelected($event)"
+              [attr.aria-invalid]="!!licenseImageError()"
+              aria-describedby="licenseImageHelp licenseImageError"
+            />
+            <small id="licenseImageHelp" class="field-hint">Your document is stored securely and is visible only to administrators for verification.</small>
+            @if (licenseImageError()) {
+              <small id="licenseImageError" class="field-error" role="alert">{{ licenseImageError() }}</small>
+            }
+            @if (licenseImagePreview(); as preview) {
+              <div class="license-image-preview">
+                <img [src]="preview" alt="Preview of uploaded pharmacy license" />
+                <span>{{ licenseImage()?.name }}</span>
+              </div>
+            }
           </div>
         </div>
 
@@ -261,7 +285,7 @@
           <button
             type="submit"
             class="reg-submit-btn"
-            [disabled]="form.invalid || !locationSet() || saving()"
+            [disabled]="form.invalid || !locationSet() || !licenseImage() || saving()"
           >
             @if (saving()) {
               <span class="spinner-sm"></span>
